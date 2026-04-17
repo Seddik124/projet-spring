@@ -3,6 +3,7 @@ package com.votreecole.projet_spring.security;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -25,7 +26,35 @@ public class SecurityConfig {
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+
+                        // Swagger — accès public
+                        .requestMatchers(
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/v3/api-docs/**",
+                                "/swagger-resources/**",
+                                "/webjars/**"
+                        ).permitAll()
+
+                        // Routes publiques — pas besoin de token
                         .requestMatchers("/api/auth/**").permitAll()
+
+                        // Routes ADMIN seulement
+                        .requestMatchers(HttpMethod.GET, "/api/utilisateurs").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/utilisateurs/{id}").hasRole("ADMIN")
+
+                        // Routes PROFESSEUR seulement
+                        .requestMatchers(HttpMethod.POST, "/api/cours").hasRole("PROFESSEUR")
+                        .requestMatchers(HttpMethod.DELETE, "/api/cours/{id}").hasAnyRole("PROFESSEUR", "ADMIN")
+
+                        // Routes ETUDIANT seulement
+                        .requestMatchers(HttpMethod.POST, "/api/cours/rejoindre").hasRole("ETUDIANT")
+                        .requestMatchers(HttpMethod.GET, "/api/cours/mes-inscriptions").hasRole("ETUDIANT")
+
+                        // Routes PROFESSEUR seulement
+                        .requestMatchers(HttpMethod.GET, "/api/cours/mes-cours").hasRole("PROFESSEUR")
+
+                        // Tout le reste nécessite juste d'être connecté
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
