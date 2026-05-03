@@ -1,113 +1,104 @@
 import { useState } from 'react'
+import { useAuth } from '../context/AuthContext'
+
 function Register() {
+    const { register, error, loading } = useAuth()
     const [nom, setNom] = useState('')
     const [prenom, setPrenom] = useState('')
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
     const [role, setRole] = useState('ETUDIANT')
     const [message, setMessage] = useState(null)
-    const [loading, setLoading] = useState(false)
 
     const handleSubmit = async (event) => {
         event.preventDefault()
         setMessage(null)
-        setLoading(true)
 
-        try {
-            const response = await fetch('http://localhost:8082/api/auth/register', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    nom,
-                    prenom,
-                    email,
-                    motDePasse: password,
-                    role,
-                }),
-            })
-
-            const data = await response.json()
-
-            if (!response.ok) {
-                throw new Error(data.message || 'Inscription échouée')
-            }
-
-            localStorage.setItem('authToken', data.token)
-            setMessage('Inscription réussie. Token stocké en localStorage.')
-        } catch (error) {
-            setMessage(error.message || 'Erreur lors de l’inscription')
-        } finally {
-            setLoading(false)
+        const result = await register(nom, prenom, email, password, role)
+        if (result.success) {
+            setMessage('Inscription réussie. Redirection...')
+        } else {
+            setMessage(result.error || 'Erreur lors de l\'inscription')
         }
     }
 
     return (
         <main className="login-page">
             <section className="login-card">
-                <h1>Inscription</h1>
-                <p>Créez un compte en renseignant vos informations.</p>
+                <div className="login-header">
+                    <div className="eyebrow">Inscription</div>
+                    <h1>Créez votre compte</h1>
+                    <p>Complétez les informations ci-dessous pour rejoindre la plateforme.</p>
+                </div>
 
-                <form onSubmit={handleSubmit}>
-                    <label>
-                        Nom
+                {error && <div className="login-message error">{error}</div>}
+                {message && <div className="login-message success">{message}</div>}
+
+                <form onSubmit={handleSubmit} className="login-form">
+                    <div className="form-group">
+                        <label htmlFor="register-lastname">Nom</label>
                         <input
+                            id="register-lastname"
                             type="text"
                             value={nom}
                             onChange={(event) => setNom(event.target.value)}
                             placeholder="Nom"
                             required
                         />
-                    </label>
+                    </div>
 
-                    <label>
-                        Prénom
+                    <div className="form-group">
+                        <label htmlFor="register-firstname">Prénom</label>
                         <input
+                            id="register-firstname"
                             type="text"
                             value={prenom}
                             onChange={(event) => setPrenom(event.target.value)}
                             placeholder="Prénom"
                             required
                         />
-                    </label>
+                    </div>
 
-                    <label>
-                        Email
+                    <div className="form-group">
+                        <label htmlFor="register-email">Email</label>
                         <input
+                            id="register-email"
                             type="email"
                             value={email}
                             onChange={(event) => setEmail(event.target.value)}
                             placeholder="votre@email.com"
                             required
                         />
-                    </label>
+                    </div>
 
-                    <label>
-                        Mot de passe
+                    <div className="form-group">
+                        <label htmlFor="register-password">Mot de passe</label>
                         <input
+                            id="register-password"
                             type="password"
                             value={password}
                             onChange={(event) => setPassword(event.target.value)}
                             placeholder="Mot de passe"
                             required
                         />
-                    </label>
+                    </div>
 
-                    <label>
-                        Rôle
-                        <select value={role} onChange={(event) => setRole(event.target.value)}>
+                    <div className="form-group">
+                        <label htmlFor="register-role">Rôle</label>
+                        <select
+                            id="register-role"
+                            value={role}
+                            onChange={(event) => setRole(event.target.value)}
+                        >
                             <option value="ETUDIANT">Étudiant</option>
                             <option value="PROFESSEUR">Professeur</option>
                         </select>
-                    </label>
+                    </div>
 
-                    <button type="submit" disabled={loading}>
-                        {loading ? 'Inscription...' : 'S’inscrire'}
+                    <button type="submit" className="login-button" disabled={loading}>
+                        {loading ? 'Inscription...' : 'S\'inscrire'}
                     </button>
                 </form>
-
-                {message && <div className="login-message">{message}</div>}
             </section>
         </main>
     )

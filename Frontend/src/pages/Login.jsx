@@ -1,78 +1,63 @@
 import { useState } from 'react'
+import { useAuth } from '../context/AuthContext'
 
 function Login() {
+    const { login, error, loading } = useAuth()
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
     const [message, setMessage] = useState(null)
-    const [loading, setLoading] = useState(false)
 
     const handleSubmit = async (event) => {
         event.preventDefault()
         setMessage(null)
-        setLoading(true)
 
-        try {
-            const response = await fetch('http://localhost:8082/api/auth/login', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    email,
-                    motDePasse: password,
-                }),
-            })
-
-            const data = await response.json()
-
-            if (!response.ok) {
-                throw new Error(data.message || 'Login failed')
-            }
-
-            localStorage.setItem('authToken', data.token)
-            setMessage('Connexion réussie. Token stocké en localStorage.')
-        } catch (error) {
-            setMessage(error.message || 'Erreur de connexion')
-        } finally {
-            setLoading(false)
+        const result = await login(email, password)
+        if (result.success) {
+            setMessage('Connexion réussie. Redirection...')
         }
     }
 
     return (
         <main className="login-page">
             <section className="login-card">
-                <h1>Connexion</h1>
-                <p>Entrez votre email et mot de passe pour vous connecter.</p>
+                <div className="login-header">
+                    <div className="eyebrow">Connexion sécurisée</div>
+                    <h1>Bienvenue</h1>
+                    <p>Utilisez votre adresse email et votre mot de passe pour accéder à votre compte.</p>
+                </div>
 
-                <form onSubmit={handleSubmit}>
-                    <label>
-                        Email
+                {error && <div className="login-message error">{error}</div>}
+                {message && <div className="login-message success">{message}</div>}
+
+                <form onSubmit={handleSubmit} className="login-form">
+                    <div className="form-group">
+                        <label htmlFor="login-email">Email</label>
                         <input
+                            id="login-email"
                             type="email"
                             value={email}
                             onChange={(event) => setEmail(event.target.value)}
                             placeholder="votre@email.com"
                             required
                         />
-                    </label>
+                    </div>
 
-                    <label>
-                        Mot de passe
+                    <div className="form-group">
+                        <label htmlFor="login-password">Mot de passe</label>
                         <input
+                            id="login-password"
                             type="password"
                             value={password}
                             onChange={(event) => setPassword(event.target.value)}
                             placeholder="Mot de passe"
                             required
                         />
-                    </label>
+                    </div>
 
-                    <button type="submit" disabled={loading}>
+                    <button type="submit" className="login-button" disabled={loading}>
                         {loading ? 'Connexion...' : 'Se connecter'}
                     </button>
                 </form>
-
-                {message && <div className="login-message">{message}</div>}
             </section>
         </main>
     )

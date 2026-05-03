@@ -2,12 +2,16 @@ package com.votreecole.projet_spring.controlle;
 
 import com.votreecole.projet_spring.model.Cours;
 import com.votreecole.projet_spring.model.CoursEtudiant;
+import com.votreecole.projet_spring.model.Publication;
 import com.votreecole.projet_spring.model.Utilisateur;
 import com.votreecole.projet_spring.service.CoursService;
+import com.votreecole.projet_spring.service.PublicationService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Map;
@@ -20,6 +24,7 @@ import java.util.UUID;
 public class CoursController {
 
     private final CoursService coursService;
+    private final PublicationService publicationService;
 
     // Créer un cours
     @PostMapping
@@ -30,8 +35,7 @@ public class CoursController {
         Cours cours = coursService.creerCours(
                 body.get("titre"),
                 body.get("description"),
-                utilisateur.getId()
-        );
+                utilisateur.getId());
         return ResponseEntity.ok(cours);
     }
 
@@ -62,8 +66,7 @@ public class CoursController {
 
         CoursEtudiant inscription = coursService.rejoindreCours(
                 body.get("codeAcces"),
-                utilisateur.getId()
-        );
+                utilisateur.getId());
         return ResponseEntity.ok(inscription);
     }
 
@@ -79,5 +82,25 @@ public class CoursController {
     public ResponseEntity<String> supprimerCours(@PathVariable UUID id) {
         coursService.supprimerCours(id);
         return ResponseEntity.ok("Cours supprimé avec succès");
+    }
+
+    // Upload material for a course
+    @PostMapping(value = "/{courseId}/materials", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Publication> uploadCourseMaterial(
+            @PathVariable UUID courseId,
+            @RequestParam String titre,
+            @RequestParam(required = false) String description,
+            @RequestParam(required = false) MultipartFile fichier,
+            @AuthenticationPrincipal Utilisateur utilisateur) {
+
+        Publication material = publicationService.createPublication(
+                titre,
+                description != null ? description : "",
+                utilisateur.getId(),
+                courseId,
+                fichier,
+                fichier != null ? fichier.getContentType() : null);
+
+        return ResponseEntity.ok(material);
     }
 }

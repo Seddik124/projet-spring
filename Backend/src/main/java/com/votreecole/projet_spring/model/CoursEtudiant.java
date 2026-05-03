@@ -9,9 +9,10 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "cours_etudiant",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"cours_id", "etudiant_id"}))
-@Data @NoArgsConstructor @AllArgsConstructor
+@Table(name = "cours_etudiant", uniqueConstraints = @UniqueConstraint(columnNames = { "cours_id", "etudiant_id" }))
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class CoursEtudiant {
 
     @Id
@@ -28,4 +29,37 @@ public class CoursEtudiant {
 
     @CreationTimestamp
     private LocalDateTime inscritLe;
+
+    // Explicit getters and setters
+    public UUID getId() {
+        return id;
+    }
+
+    public void setId(UUID id) {
+        this.id = id;
+    }
+
+    public Cours getCours() {
+        return cours;
+    }
+
+    public void setCours(Cours cours) {
+        this.cours = cours;
+    }
+
+    public Utilisateur getEtudiant() {
+        return etudiant;
+    }
+
+    public void setEtudiant(Utilisateur etudiant) {
+        this.etudiant = etudiant;
+    }
+
+    public LocalDateTime getInscritLe() {
+        return inscritLe;
+    }
+
+    public void setInscritLe(LocalDateTime inscritLe) {
+        this.inscritLe = inscritLe;
+    }
 }

@@ -23,6 +23,16 @@ public class NotificationService {
         return notificationRepository.countByDestinataireAndEstLuFalse(utilisateur);
     }
 
+    public Notification creerNotification(Utilisateur destinataire, String message, String type, String lienUrl) {
+        Notification notification = new Notification();
+        notification.setDestinataire(destinataire);
+        notification.setMessage(message);
+        notification.setType(type);
+        notification.setLienUrl(lienUrl);
+        notification.setEstLu(false);
+        return notificationRepository.save(notification);
+    }
+
     public void marquerCommeLue(UUID id) {
         notificationRepository.findById(id).ifPresent(n -> {
             n.setEstLu(true);

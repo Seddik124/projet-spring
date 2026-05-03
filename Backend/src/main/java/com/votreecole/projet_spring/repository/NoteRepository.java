@@ -11,4 +11,8 @@ import java.util.UUID;
 @Repository
 public interface NoteRepository extends JpaRepository<Rendu, UUID> {
     List<Rendu> findByEtudiant(Utilisateur etudiant);
+
+    List<Rendu> findByDevoirId(UUID devoirId);
+
+    boolean existsByDevoirIdAndEtudiantId(UUID devoirId, UUID etudiantId);
 }
