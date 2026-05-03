@@ -18,6 +18,8 @@ export default function StudentDashboard() {
     const [submittingAssignment, setSubmittingAssignment] = useState(null)
     const [submissionFile, setSubmissionFile] = useState(null)
     const [submissionComment, setSubmissionComment] = useState('')
+    const [selectedCourse, setSelectedCourse] = useState(null)
+    const [courseMaterials, setCourseMaterials] = useState([])
 
     useEffect(() => {
         fetchData()
@@ -82,6 +84,16 @@ export default function StudentDashboard() {
     const handlePostFileChange = (e) => {
         setNewPostFile(e.target.files?.[0] || null)
     }
+
+const handleViewCourse = async (cours) => {
+    setSelectedCourse(cours)
+    try {
+        const materials = await coursAPI.getMaterials(cours.id)
+        setCourseMaterials(materials)
+    } catch (err) {
+        setCourseMaterials([])
+    }
+}
 
     const handleToggleLike = async (postId) => {
         try {
@@ -241,7 +253,12 @@ export default function StudentDashboard() {
                                             <p className="course-desc">{enrollment.cours?.description}</p>
                                             <p className="course-meta">Code: {enrollment.cours?.codeAcces}</p>
                                             <div className="course-actions">
-                                                <button className="btn btn-sm">View Course</button>
+                                                <button 
+    className="btn btn-sm"
+    onClick={() => handleViewCourse(enrollment.cours)}
+>
+    View Course
+</button>
                                                 <button className="btn btn-sm">View Grades</button>
                                             </div>
                                         </div>
@@ -394,6 +411,36 @@ export default function StudentDashboard() {
                     </section>
                 </div>
             )}
+
+            {selectedCourse && (
+    <div className="modal-overlay" onClick={() => setSelectedCourse(null)}>
+        <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <h3>{selectedCourse.titre}</h3>
+            <p><strong>Professeur:</strong> {selectedCourse.professeur?.prenom} {selectedCourse.professeur?.nom}</p>
+            <p><strong>Description:</strong> {selectedCourse.description}</p>
+            <h4>Supports du cours</h4>
+            {courseMaterials.length > 0 ? (
+                courseMaterials.map(material => (
+                    <div key={material.id} style={{border:'1px solid #ddd', padding:'10px', margin:'5px 0', borderRadius:'8px'}}>
+                        <strong>{material.titre}</strong>
+                        {material.fichierUrl && (
+                            <a href={`http://localhost:8082${material.fichierUrl}`}
+                               target="_blank" rel="noreferrer"
+                               className="btn btn-sm" style={{marginLeft:'10px'}}>
+                                Télécharger
+                            </a>
+                        )}
+                    </div>
+                ))
+            ) : (
+                <p>Aucun support disponible pour ce cours</p>
+            )}
+            <button className="btn btn-secondary" onClick={() => setSelectedCourse(null)}>
+                Fermer
+            </button>
+        </div>
+    </div>
+)}
 
             {/* Submission Modal */}
             {submittingAssignment && (

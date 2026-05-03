@@ -11,6 +11,7 @@ export default function AdminDashboard() {
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
     const [activeTab, setActiveTab] = useState('overview')
+    const [comptesEnAttente, setComptesEnAttente] = useState([])
 
     useEffect(() => {
         fetchData()
@@ -19,22 +20,44 @@ export default function AdminDashboard() {
     const fetchData = async () => {
         try {
             setLoading(true)
-            const [usersData, studentsData, teachersData, coursesData] = await Promise.all([
-                utilisateurAPI.getTousLesUtilisateurs(),
-                utilisateurAPI.getLesEtudiants(),
-                utilisateurAPI.getLesProfesseurs(),
-                coursAPI.getTousLesCours(),
-            ])
-            setUsers(usersData)
-            setStudents(studentsData)
-            setTeachers(teachersData)
-            setCourses(coursesData)
+            const [usersData, studentsData, teachersData, coursesData, enAttenteData] = await Promise.all([
+    utilisateurAPI.getTousLesUtilisateurs(),
+    utilisateurAPI.getLesEtudiants(),
+    utilisateurAPI.getLesProfesseurs(),
+    coursAPI.getTousLesCours(),
+    utilisateurAPI.getComptesEnAttente(),
+])
+setUsers(usersData)
+setStudents(studentsData)
+setTeachers(teachersData)
+setCourses(coursesData)
+setComptesEnAttente(enAttenteData)
         } catch (err) {
             setError(err.message)
         } finally {
             setLoading(false)
         }
     }
+
+const handleApprouver = async (id) => {
+    try {
+        await utilisateurAPI.approuverCompte(id)
+        await fetchData()
+    } catch (err) {
+        setError('Failed to approve account: ' + err.message)
+    }
+}
+
+const handleRefuser = async (id) => {
+    if (window.confirm('Êtes-vous sûr de vouloir refuser cette demande ?')) {
+        try {
+            await utilisateurAPI.refuserCompte(id)
+            await fetchData()
+        } catch (err) {
+            setError('Failed to refuse account: ' + err.message)
+        }
+    }
+}
 
     const handleDeactivateUser = async (id) => {
         if (window.confirm('Are you sure you want to deactivate this user?')) {
@@ -121,6 +144,7 @@ export default function AdminDashboard() {
                     { id: 'users', label: 'Utilisateurs', icon: '👥' },
                     { id: 'courses', label: 'Cours', icon: '📚' },
                     { id: 'logs', label: 'Logs', icon: '📝' }
+                    ,{ id: 'demandes', label: `Demandes (${comptesEnAttente.length})`, icon: '⏳' }
                 ].map(tab => (
                     <button
                         key={tab.id}
@@ -256,6 +280,60 @@ export default function AdminDashboard() {
                 </section>
             )}
 
+            {/* Demandes Tab */}
+            {activeTab === 'demandes' && (
+                <section className="dashboard-section">
+                    <h3>Demandes d'inscription en attente</h3>
+                    {comptesEnAttente.length > 0 ? (
+                        <div className="users-table">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Nom</th>
+                                        <th>Email</th>
+                                        <th>Rôle</th>
+                                        <th>Date</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {comptesEnAttente.map(user => (
+                                        <tr key={user.id}>
+                                            <td><strong>{user.prenom} {user.nom}</strong></td>
+                                            <td>{user.email}</td>
+                                            <td><span className="role-badge">{user.role}</span></td>
+                                            <td>{new Date(user.creeLe).toLocaleDateString()}</td>
+                                            <td style={{display:'flex', gap:'8px'}}>
+                                                <button
+                                                    className="btn btn-sm btn-success"
+                                                    onClick={() => handleApprouver(user.id)}
+                                                >
+                                                    ✅ Approuver
+                                                </button>
+                                                <button
+                                                    className="btn btn-sm btn-danger"
+                                                    onClick={() => handleRefuser(user.id)}
+                                                >
+                                                    ❌ Refuser
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    ) : (
+                        <p className="empty-state">Aucune demande en attente</p>
+                    )}
+                </section>
+            )}
+
+
+
+
+
+
+            
             {/* Account Logs Tab */}
             {activeTab === 'logs' && (
                 <section className="dashboard-section">

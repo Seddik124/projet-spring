@@ -29,13 +29,17 @@ export const authAPI = {
     },
 
     register: async (nom, prenom, email, motDePasse, role) => {
-        const response = await fetch(`${API_BASE}/auth/register`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ nom, prenom, email, motDePasse, role }),
-        })
-        return response.json()
-    },
+    const response = await fetch(`${API_BASE}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nom, prenom, email, motDePasse, role }),
+    })
+    if (!response.ok) {
+        const text = await response.text()
+        throw new Error(text || 'Registration failed')
+    }
+    return response.json()
+},
 }
 
 // ==================== UTILISATEURS ====================
@@ -98,6 +102,31 @@ export const utilisateurAPI = {
         if (!response.ok) throw new Error('Failed to deactivate account')
         return response.text()
     },
+    getComptesEnAttente: async () => {
+    const response = await fetch(`${API_BASE}/utilisateurs/en-attente`, {
+        headers: getHeaders(),
+    })
+    if (!response.ok) throw new Error('Failed to fetch pending accounts')
+    return response.json()
+},
+
+approuverCompte: async (id) => {
+    const response = await fetch(`${API_BASE}/utilisateurs/${id}/approuver`, {
+        method: 'PUT',
+        headers: getHeaders(),
+    })
+    if (!response.ok) throw new Error('Failed to approve account')
+    return response.text()
+},
+
+refuserCompte: async (id) => {
+    const response = await fetch(`${API_BASE}/utilisateurs/${id}/refuser`, {
+        method: 'DELETE',
+        headers: getHeaders(),
+    })
+    if (!response.ok) throw new Error('Failed to refuse account')
+    return response.text()
+},
 }
 
 // ==================== COURS ====================
@@ -164,17 +193,25 @@ export const coursAPI = {
     },
 
     uploadMaterial: async (formData, courseId) => {
-        const response = await fetch(`${API_BASE}/cours/${courseId}/materials`, {
-            method: 'POST',
-            headers: getMultipartHeaders(),
-            body: formData,
-        })
-        if (!response.ok) {
-            const payload = await response.text()
-            throw new Error(payload || 'Failed to upload material')
-        }
-        return response.json()
-    },
+    const response = await fetch(`${API_BASE}/cours/${courseId}/supports`, {
+        method: 'POST',
+        headers: getMultipartHeaders(),
+        body: formData,
+    })
+    if (!response.ok) {
+        const payload = await response.text()
+        throw new Error(payload || 'Failed to upload material')
+    }
+    return response.json()
+},
+    getMaterials: async (courseId) => {
+    const response = await fetch(`${API_BASE}/cours/${courseId}/supports`, {
+        headers: getHeaders(),
+    })
+    if (!response.ok) throw new Error('Failed to fetch materials')
+    return response.json()
+},
+
 }
 
 // ==================== DEVOIRS ====================

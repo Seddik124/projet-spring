@@ -10,17 +10,24 @@ function Register() {
     const [role, setRole] = useState('ETUDIANT')
     const [message, setMessage] = useState(null)
 
-    const handleSubmit = async (event) => {
-        event.preventDefault()
-        setMessage(null)
+   const handleSubmit = async (event) => {
+    event.preventDefault()
+    setMessage(null)
 
-        const result = await register(nom, prenom, email, password, role)
-        if (result.success) {
-            setMessage('Inscription réussie. Redirection...')
-        } else {
-            setMessage(result.error || 'Erreur lors de l\'inscription')
-        }
+    const result = await register(nom, prenom, email, password, role)
+    if (result.success && result.pending) {
+        setMessage('✅ Votre compte a été créé ! En attente d\'approbation par l\'administrateur.')
+        // Vider le formulaire
+        setNom('')
+        setPrenom('')
+        setEmail('')
+        setPassword('')
+    } else if (result.success) {
+        setMessage('Inscription réussie. Redirection...')
+    } else {
+        setMessage(result.error || 'Erreur lors de l\'inscription')
     }
+}
 
     return (
         <main className="login-page">

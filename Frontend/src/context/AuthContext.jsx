@@ -58,27 +58,32 @@ export const AuthProvider = ({ children }) => {
     }
 
     const register = async (nom, prenom, email, password, role) => {
-        setLoading(true)
-        setError(null)
-        try {
-            const response = await authAPI.register(nom, prenom, email, password, role)
-            if (response.token) {
-                localStorage.setItem('authToken', response.token)
-                setToken(response.token)
-                const profile = await utilisateurAPI.getMonProfil()
-                setUser(profile)
-                return { success: true }
-            } else {
-                throw new Error(response.message || 'Registration failed')
+    setLoading(true)
+    setError(null)
+    try {
+        const response = await authAPI.register(nom, prenom, email, password, role)
+        // Pas de token — compte en attente d'approbation
+        if (response.token === null || response.token === undefined) {
+            return { 
+                success: true, 
+                pending: true,
+                message: 'Votre compte a été créé et est en attente d\'approbation par l\'administrateur.'
             }
-        } catch (err) {
-            const errorMsg = err.message || 'Registration failed'
-            setError(errorMsg)
-            return { success: false, error: errorMsg }
-        } finally {
-            setLoading(false)
         }
+        // Si token présent (cas futur)
+        localStorage.setItem('authToken', response.token)
+        setToken(response.token)
+        const profile = await utilisateurAPI.getMonProfil()
+        setUser(profile)
+        return { success: true }
+    } catch (err) {
+        const errorMsg = err.message || 'Registration failed'
+        setError(errorMsg)
+        return { success: false, error: errorMsg }
+    } finally {
+        setLoading(false)
     }
+}
 
     const logout = () => {
         localStorage.removeItem('authToken')

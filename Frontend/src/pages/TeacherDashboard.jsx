@@ -6,6 +6,7 @@ export default function TeacherDashboard() {
     const [courses, setCourses] = useState([])
     const [devoirs, setDevoirs] = useState([])
     const [loading, setLoading] = useState(true)
+    const [submissions, setSubmissions] = useState([])
     const [error, setError] = useState(null)
     const [showCreateCourse, setShowCreateCourse] = useState(false)
     const [showCreateDevoir, setShowCreateDevoir] = useState(false)
@@ -21,6 +22,8 @@ export default function TeacherDashboard() {
         titre: '',
         description: '',
     })
+
+    
     const [devoirForm, setDevoirForm] = useState({
         titre: '',
         consigne: '',
@@ -30,7 +33,9 @@ export default function TeacherDashboard() {
         fichier: null,
     })
     const [viewingSubmissions, setViewingSubmissions] = useState(null)
-    const [submissions, setSubmissions] = useState([])
+    const [materials, setMaterials] = useState([])
+    const [selectedCoursForMaterials, setSelectedCoursForMaterials] = useState('')
+    
 
     useEffect(() => {
         fetchData()
@@ -191,6 +196,15 @@ export default function TeacherDashboard() {
             setError('Failed to create comment: ' + err.message)
         }
     }
+    const fetchMaterials = async (coursId) => {
+    if (!coursId) return
+    try {
+        const data = await coursAPI.getMaterials(coursId)
+        setMaterials(data)
+    } catch (err) {
+        setError('Failed to fetch materials: ' + err.message)
+    }
+}
 
     const handleUploadMaterial = async (e) => {
         e.preventDefault()
@@ -462,12 +476,39 @@ export default function TeacherDashboard() {
                     )}
 
                     <div className="materials-list">
-                        <p className="empty-state">
-                            Upload a file above to attach materials to the selected course.
-                            <br />
-                            Supported formats: PDF, DOC, PPT, MP4, AVI, MOV
-                        </p>
-                    </div>
+    <h4>Voir les matériaux d'un cours</h4>
+    <select onChange={(e) => {
+        setSelectedCoursForMaterials(e.target.value)
+        fetchMaterials(e.target.value)
+    }}>
+        <option value="">-- Sélectionnez un cours --</option>
+        {courses.map(course => (
+            <option key={course.id} value={course.id}>{course.titre}</option>
+        ))}
+    </select>
+
+    {materials.length > 0 ? (
+        materials.map(material => (
+            <div key={material.id} className="material-card" style={{border:'1px solid #ddd', padding:'10px', margin:'10px 0', borderRadius:'8px'}}>
+                <h4>{material.titre}</h4>
+                <p>{material.description}</p>
+                {material.fichierUrl && (
+                    <a href={`http://localhost:8082${material.fichierUrl}`}
+                       target="_blank" rel="noreferrer"
+                       className="btn btn-sm">
+                        Télécharger
+                    </a>
+                )}
+            </div>
+        ))
+    ) : (
+        <p className="empty-state">
+            {selectedCoursForMaterials 
+                ? "Aucun matériau pour ce cours" 
+                : "Sélectionnez un cours pour voir ses matériaux"}
+        </p>
+    )}
+</div>
                 </section>
             )}
 
